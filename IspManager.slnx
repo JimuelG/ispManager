@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IspManager.Application/IspManager.Application.csproj" />
+    <Project Path="src/IspManager.Domain/IspManager.Domain.csproj" />
+    <Project Path="src/IspManager.Infrastructure/IspManager.Infrastructure.csproj" />
+    <Project Path="src/IspManager.WinForms/IspManager.WinForms.csproj" />
+    <Project Path="src/IspManager.Worker/IspManager.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IspManager.IntegrationTests/IspManager.IntegrationTests.csproj" />
+    <Project Path="tests/IspManager.Tests/IspManager.Tests.csproj" />
+  </Folder>
+</Solution>

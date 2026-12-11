@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-IspManager.Worker-dda2b676-9fba-4c7f-990b-917890ea6f22</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IspManager.Application\IspManager.Application.csproj" />
+    <ProjectReference Include="..\IspManager.Infrastructure\IspManager.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
