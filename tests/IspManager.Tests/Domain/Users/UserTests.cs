@@ -5,7 +5,27 @@ namespace IspManager.Tests.Domain.Users;
 
 public class UserTests
 {
+    private const int MaxAttempts = 5;
+    private const int LockoutMinutes = 15;
+
+    private static readonly DateTime Now = new(2026, 12, 12, 3, 0, 0, DateTimeKind.Utc);
+
     private static User NewUser() => User.Create("ana", "Ana Cruz", UserRole.Cashier, "hash-1");
+
+    private static void FailSignIn(User user, int times, DateTime at)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            user.RecordFailedSignIn(at, MaxAttempts, LockoutMinutes);
+        }
+    }
+
+    private static User NewLockedUser()
+    {
+        var user = NewUser();
+        FailSignIn(user, MaxAttempts, Now);
+        return user;
+    }
 
     [Fact]
     public void Create_trims_and_lowercases_the_username_and_starts_active()
@@ -18,6 +38,8 @@ public class UserTests
         Assert.Equal(UserRole.Cashier, user.Role);
         Assert.True(user.IsActive);
         Assert.Null(user.LastSignInAtUtc);
+        Assert.Equal(0, user.FailedSignInCount);
+        Assert.Null(user.LockedUntilUtc);
     }
 
     [Theory]
@@ -86,5 +108,92 @@ public class UserTests
         user.RecordSignIn(signedInAt);
 
         Assert.Equal(signedInAt, user.LastSignInAtUtc);
+    }
+
+    [Fact]
+    public void A_new_user_is_not_locked_out() =>
+        Assert.False(NewUser().IsLockedOut(Now));
+
+    [Fact]
+    public void Failed_sign_ins_below_the_limit_do_not_lock_the_account()
+    {
+        var user = NewUser();
+
+        FailSignIn(user, MaxAttempts - 1, Now);
+
+        Assert.Equal(MaxAttempts - 1, user.FailedSignInCount);
+        Assert.False(user.IsLockedOut(Now));
+    }
+
+    [Fact]
+    public void Reaching_the_limit_locks_the_account_for_the_lockout_time()
+    {
+        var user = NewLockedUser();
+
+        Assert.Equal(Now.AddMinutes(LockoutMinutes), user.LockedUntilUtc);
+        Assert.Equal(0, user.FailedSignInCount);
+        Assert.True(user.IsLockedOut(Now));
+        Assert.True(user.IsLockedOut(Now.AddMinutes(LockoutMinutes - 1)));
+        Assert.False(user.IsLockedOut(Now.AddMinutes(LockoutMinutes)));
+    }
+
+    [Fact]
+    public void After_the_lockout_ends_the_user_gets_a_fresh_set_of_attempts()
+    {
+        var user = NewLockedUser();
+        var later = Now.AddMinutes(LockoutMinutes + 1);
+
+        user.RecordFailedSignIn(later, MaxAttempts, LockoutMinutes);
+
+        Assert.False(user.IsLockedOut(later));
+        Assert.Equal(1, user.FailedSignInCount);
+        Assert.Null(user.LockedUntilUtc);
+    }
+
+    [Fact]
+    public void A_failed_sign_in_while_locked_changes_nothing()
+    {
+        var user = NewLockedUser();
+
+        user.RecordFailedSignIn(Now.AddMinutes(1), MaxAttempts, LockoutMinutes);
+
+        Assert.Equal(Now.AddMinutes(LockoutMinutes), user.LockedUntilUtc);
+        Assert.Equal(0, user.FailedSignInCount);
+    }
+
+    [Fact]
+    public void A_successful_sign_in_clears_the_failed_attempts()
+    {
+        var user = NewUser();
+        FailSignIn(user, 3, Now);
+
+        user.RecordSignIn(Now.AddMinutes(1));
+
+        Assert.Equal(0, user.FailedSignInCount);
+        Assert.Null(user.LockedUntilUtc);
+    }
+
+    [Fact]
+    public void Unlock_ends_a_lockout_early()
+    {
+        var user = NewLockedUser();
+
+        user.Unlock();
+
+        Assert.False(user.IsLockedOut(Now));
+        Assert.Null(user.LockedUntilUtc);
+        Assert.Equal(0, user.FailedSignInCount);
+    }
+
+    [Theory]
+    [InlineData(0, 15)]
+    [InlineData(5, 0)]
+    public void RecordFailedSignIn_rejects_bad_limits(int maxAttempts, int lockoutMinutes)
+    {
+        var user = NewUser();
+
+        Assert.Throws<DomainException>(() => user.RecordFailedSignIn(Now, maxAttempts, lockoutMinutes));
+
+        Assert.Equal(0, user.FailedSignInCount);
     }
 }
