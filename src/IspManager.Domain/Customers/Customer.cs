@@ -10,9 +10,10 @@ public class Customer : AuditableEntity, IAggregateRoot
     public const int FullNameMaxLength = 150;
     public const int ReasonMaxLength = 200;
 
+    private readonly List<CustomerHistoryEntry> _history = [];
+
     private Customer()
     {
-
     }
 
     public string AccountNumber { get; private set; } = null!;
@@ -31,6 +32,7 @@ public class Customer : AuditableEntity, IAggregateRoot
     public string? StatusReason { get; private set; }
     public DateOnly? ActivatedOn { get; private set; }
     public int? BillingDay { get; private set; }
+    public IReadOnlyList<CustomerHistoryEntry> History => _history.AsReadOnly();
 
     public static Customer Register(
         string accountNumber,
@@ -60,6 +62,8 @@ public class Customer : AuditableEntity, IAggregateRoot
         customer.ChangeAddress(address, serviceAreaId);
         customer.ChangeNetworkIdentity(network);
         customer.PlanId = RequiredId(planId, "Plan");
+
+        customer.AppendHistory(registeredOn, reason: null);
 
         return customer;
     }
@@ -128,19 +132,59 @@ public class Customer : AuditableEntity, IAggregateRoot
         ChangeStatus(ServiceStatus.Terminated, effectiveDate, cleanReason);
     }
 
+    public void ChangePlan(int newPlanId, DateOnly effectiveDate)
+    {
+        var planId = RequiredId(newPlanId, "Plan");
+
+        if (Status == ServiceStatus.Terminated)
+        {
+            throw new DomainException("The plan of a terminated customer cannot be changed.");
+        }
+
+        if (planId == PlanId)
+        {
+            throw new DomainException("The customer is already on this plan.");
+        }
+
+        EnsureNotBackdated(effectiveDate);
+
+        PlanId = planId;
+        AppendHistory(effectiveDate, reason: null);
+    }
+
+    public CustomerHistoryEntry? StateOn(DateOnly date) =>
+        _history.Where(entry => entry.EffectiveOn <= date).MaxBy(entry => entry.Sequence);
+
     private void ChangeStatus(ServiceStatus to, DateOnly effectiveDate, string? reason)
     {
         ServiceStatusTransitions.EnsureAllowed(Status, to);
-
-        if (effectiveDate < StatusChangedOn)
-        {
-            throw new DomainException($"The change cannot be dated before {FormatDate(StatusChangedOn)}, when the customer's current status started.");
-        }
+        EnsureNotBackdated(effectiveDate);
 
         Status = to;
         StatusChangedOn = effectiveDate;
         StatusReason = reason;
+        AppendHistory(effectiveDate, reason);
     }
+
+    private void EnsureNotBackdated(DateOnly effectiveDate)
+    {
+        var latestChange = LatestEntry.EffectiveOn;
+
+        if (effectiveDate < latestChange)
+        {
+            throw new DomainException($"The change cannot be dated before {FormatDate(latestChange)}, the date of the customer's latest change.");
+        }
+    }
+
+    private void AppendHistory(DateOnly effectiveOn, string? reason)
+    {
+        var nextSequence = _history.Count == 0 ? 1 : _history.Max(entry => entry.Sequence) + 1;
+
+        _history.Add(CustomerHistoryEntry.Create(nextSequence, effectiveOn, Status, PlanId, reason));
+    }
+    private CustomerHistoryEntry LatestEntry =>
+        _history.MaxBy(entry => entry.Sequence)
+        ?? throw new InvalidOperationException("The customer's history has not been loaded.");
 
     private static int RequiredId(int id, string displayName) =>
         id > 0 ? id : throw new DomainException($"{displayName} is required.");

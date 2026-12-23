@@ -243,7 +243,7 @@ public class CustomerTests
         var error = Assert.Throws<DomainException>(() => customer.Activate(new DateOnly(2026, 11, 30)));
 
         Assert.Equal(
-            "The change cannot be dated before 1 Dec 2026, when the customer's current status started.",
+            "The change cannot be dated before 1 Dec 2026, the date of the customer's latest change.",
             error.Message);
         Assert.Equal(PendingInstallation, customer.Status);
         Assert.Null(customer.ActivatedOn);
@@ -458,7 +458,7 @@ public class CustomerTests
         var error = Assert.Throws<DomainException>(() => customer.Suspend(new DateOnly(2026, 12, 9)));
 
         Assert.Equal(
-            "The change cannot be dated before 10 Dec 2026, when the customer's current status started.",
+            "The change cannot be dated before 10 Dec 2026, the date of the customer's latest change.",
             error.Message);
         Assert.Equal(Active, customer.Status);
     }
@@ -483,7 +483,7 @@ public class CustomerTests
         var error = Assert.Throws<DomainException>(() => customer.Activate(new DateOnly(2026, 12, 19)));
 
         Assert.Equal(
-            "The change cannot be dated before 20 Dec 2026, when the customer's current status started.",
+            "The change cannot be dated before 20 Dec 2026, the date of the customer's latest change.",
             error.Message);
         Assert.Equal(Suspended, customer.Status);
     }
