@@ -36,7 +36,7 @@ public sealed record NetworkIdentity
             PppoePasswordEncrypted = Guard.NotBlank(passwordEncrypted, "PPPoE password", EncryptedPasswordMaxLength),
             IpAddress = OptionalIp(ipAddress, "IP address"),
             CpeIpAddress = OptionalIp(cpeIpAddress, "CPE IP address"),
-            MacAddress = OptionalMac(macAddress),
+            MacAddress = MacAddressFormat.Optional(macAddress),
             RouterName = OptionalText(routerName, "Router name", RouterNameMaxLength),
         };
 
@@ -49,7 +49,7 @@ public sealed record NetworkIdentity
             ConnectionType = ConnectionType.StaticIp,
             IpAddress = RequiredIp(ipAddress, "IP address"),
             CpeIpAddress = OptionalIp(cpeIpAddress, "CPE IP address"),
-            MacAddress = OptionalMac(macAddress),
+            MacAddress = MacAddressFormat.Optional(macAddress),
             RouterName = OptionalText(routerName, "Router name", RouterNameMaxLength),
         };
 
@@ -74,27 +74,6 @@ public sealed record NetworkIdentity
         IPAddress.TryParse(text, out var address)
         && address.AddressFamily == AddressFamily.InterNetwork
         && address.ToString() == text;
-
-    private static string? OptionalMac(string? value)
-    {
-        var trimmed = value?.Trim();
-
-        if (string.IsNullOrEmpty(trimmed))
-        {
-            return null;
-        }
-
-        var digits = trimmed.Replace(":", "").Replace("-", "").Replace(".", "");
-
-        if (digits.Length != 12 || !digits.All(char.IsAsciiHexDigit))
-        {
-            throw new DomainException("MAC address must be 12 hexadecimal digits, for example AA:BB:CC:DD:EE:FF.");
-        }
-
-        digits = digits.ToUpperInvariant();
-
-        return string.Join(':', Enumerable.Range(0, 6).Select(i => digits.Substring(i * 2, 2)));
-    }
 
     private static string? OptionalText(string? value, string displayName, int maxLength) =>
         string.IsNullOrWhiteSpace(value) ? null : Guard.NotBlank(value, displayName, maxLength);
