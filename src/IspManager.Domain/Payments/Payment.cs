@@ -173,14 +173,7 @@ public class Payment : AuditableEntity, IAggregateRoot
             throw new DomainException("A rejected or voided payment can no longer be changed.");
         }
 
-        var path = Guard.NotBlank(relativePath, "Image path", ProofPathMaxLength);
-
-        if (path.Contains(':') || path[0] is '\\' or '/' || path.Split('\\', '/').Contains(".."))
-        {
-            throw new DomainException("The image path must be inside the image folder.");
-        }
-
-        ProofImagePath = path;
+        ProofImagePath = ImagePath.Relative(relativePath);
     }
 
     private static Payment CreatePending(
