@@ -1,4 +1,5 @@
-﻿using IspManager.Domain.Customers;
+﻿using IspManager.Domain.Common;
+using IspManager.Domain.Customers;
 using IspManager.Domain.Numbering;
 using IspManager.Domain.Settings;
 using IspManager.Domain.Users;
@@ -12,10 +13,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<DocumentCounter> DocumentCounters => Set<DocumentCounter>();
     public DbSet<Plan> Plans => Set<Plan>();
     public DbSet<ServiceArea> ServiceAreas => Set<ServiceArea>();
+    public DbSet<Customer> Customers => Set<Customer>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        modelBuilder.UseHiLo("entity_ids");
+
+        var auditableTypes = modelBuilder.Model.GetEntityTypes()
+            .Select(entityType => entityType.ClrType)
+            .Where(type => typeof(AuditableEntity).IsAssignableFrom(type))
+            .ToList();
+
+        foreach (var type in auditableTypes)
+        {
+            modelBuilder.Entity(type)
+                .Property(nameof(AuditableEntity.RowVersion))
+                .HasColumnName("xmin")
+                .HasColumnType("xid")
+                .IsRowVersion();
+        }
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
