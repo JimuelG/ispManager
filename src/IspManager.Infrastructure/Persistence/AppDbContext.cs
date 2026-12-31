@@ -1,6 +1,10 @@
-﻿using IspManager.Domain.Billing;
+﻿using IspManager.Domain.Auditing;
+using IspManager.Domain.Billing;
 using IspManager.Domain.Common;
 using IspManager.Domain.Customers;
+using IspManager.Domain.Inventory;
+using IspManager.Domain.JobOrders;
+using IspManager.Domain.Network;
 using IspManager.Domain.Numbering;
 using IspManager.Domain.Payments;
 using IspManager.Domain.Settings;
@@ -18,6 +22,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<JobOrder> JobOrders => Set<JobOrder>();
+    public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
+    public DbSet<StockLocation> StockLocations => Set<StockLocation>();
+    public DbSet<SerializedUnit> SerializedUnits => Set<SerializedUnit>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<RouterCommand> RouterCommands => Set<RouterCommand>();
+    public DbSet<ConnectivityState> ConnectivityStates => Set<ConnectivityState>();
+    public DbSet<ConnectivityEvent> ConnectivityEvents => Set<ConnectivityEvent>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
