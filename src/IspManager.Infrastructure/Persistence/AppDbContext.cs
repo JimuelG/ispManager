@@ -1,6 +1,8 @@
-﻿using IspManager.Domain.Common;
+﻿using IspManager.Domain.Billing;
+using IspManager.Domain.Common;
 using IspManager.Domain.Customers;
 using IspManager.Domain.Numbering;
+using IspManager.Domain.Payments;
 using IspManager.Domain.Settings;
 using IspManager.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +16,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Plan> Plans => Set<Plan>();
     public DbSet<ServiceArea> ServiceAreas => Set<ServiceArea>();
     public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
