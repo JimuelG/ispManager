@@ -10,9 +10,15 @@ public static class DependencyInjection
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
         services.AddDbContext<AppDbContext>(options => options
-            .UseNpgsql(connectionString)
-            .UseSnakeCaseNamingConvention());
+            .UseIspDatabase(connectionString));
 
         return services;
     }
+
+    internal static DbContextOptionsBuilder UseIspDatabase(
+        this DbContextOptionsBuilder options, string connectionString) =>
+        options
+            .UseNpgsql(connectionString)
+            .UseSnakeCaseNamingConvention();
+
 }
