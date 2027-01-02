@@ -19,6 +19,7 @@ public class User : AuditableEntity, IAggregateRoot
     public UserRole Role { get; private set; }
     public bool IsActive { get; private set; }
     public DateTime? LastSignInAtUtc { get; private set; }
+    public bool MustChangePassword { get; private set; }
     public int FailedSignInCount { get; private set; }
     public DateTime? LockedUntilUtc { get; private set; }
     public static User Create(string username, string fullName, UserRole role, string passwordHash)
@@ -40,7 +41,12 @@ public class User : AuditableEntity, IAggregateRoot
         => Role = EnsureKnownRole(role);
 
     public void ChangePassword(string newPasswordHash)
-        => PasswordHash = Guard.NotBlank(newPasswordHash, "Password hash", PasswordHashMaxLength);
+    { 
+        PasswordHash = Guard.NotBlank(newPasswordHash, "Password hash", PasswordHashMaxLength);
+        MustChangePassword = false;
+    }
+
+    public void RequirePasswordChange() => MustChangePassword = true;
 
     public void Deactivate() => IsActive = false;
     public void Reactivate() => IsActive = true;
